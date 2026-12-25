@@ -40,6 +40,7 @@
 - [路线图](docs/ROADMAP.md)
 - [安全说明](docs/SECURITY.md)
 - [致谢与第三方项目](CREDITS.md)
+- [技术决策记录](docs/TECHNICAL_DECISIONS.md)
 
 ## 参与与反馈
 
