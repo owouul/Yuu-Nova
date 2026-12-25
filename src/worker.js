@@ -1,14 +1,14 @@
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version, Last-Event-ID",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, MCP-Protocol-Version, Last-Event-ID",
   "Access-Control-Expose-Headers": "MCP-Protocol-Version, MCP-Session-Id",
   "Vary": "Origin"
 };
 
 const SERVER_INFO = {
   name: "Yuu-Nova",
-  version: "0.3.0"
+  version: "0.3.1"
 };
 
 const TOOLS = [
