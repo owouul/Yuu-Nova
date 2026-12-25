@@ -63,7 +63,7 @@ function rpcError(id, code, message, data) {
 
 function resolveAiIdentity(request, env) {
   const authorization = request.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return { ok: false, status: 401, error: "Missing bearer token" };
 
   if (!env || !env.AI_IDENTITY_TOKENS) {
@@ -223,6 +223,37 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
+    }
+
+    if (url.pathname === "/app") {
+      const html = `<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yuu-Nova 手机测试台</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:680px;margin:24px auto;padding:0 16px;color:#202124;background:#f7f8fa}
+main{background:white;padding:20px;border-radius:16px;box-shadow:0 2px 14px #0001}
+h1{font-size:24px}label{display:block;margin:16px 0 6px;font-weight:600}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #bbb;border-radius:10px}
+button{margin-top:12px;background:#202124;color:white;border:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f3f4;padding:12px;border-radius:10px;min-height:48px}
+small{color:#666}.ok{color:#087443}.bad{color:#b3261e}
+</style>
+<main>
+<h1>Yuu-Nova 手机测试台</h1>
+<p>在这里验证 AI 身份，并测试 QQ 音乐搜索。令牌只在当前页面内存中使用，不会保存到浏览器。</p>
+<label for="token">AI 访问令牌</label><input id="token" type="password" autocomplete="off" placeholder="粘贴 Cloudflare Secret 对应的令牌">
+<button id="verify">验证 AI 身份</button><pre id="identity">尚未验证</pre>
+<label for="keyword">歌曲 / 歌手关键词</label><input id="keyword" placeholder="例如：周杰伦 晴天">
+<button id="search">搜索 QQ 音乐</button><pre id="result">搜索结果会显示在这里</pre>
+<p><small>安全提示：不要把令牌发给别人或截图分享。完成测试后，建议更换曾在聊天中出现过的测试令牌。</small></p>
+</main>
+<script>
+const tokenEl=document.getElementById('token'), identityEl=document.getElementById('identity'), resultEl=document.getElementById('result');
+function auth(){const t=tokenEl.value.trim();if(!t)throw new Error('请先填写令牌');return 'Bearer '+t}
+document.getElementById('verify').onclick=async()=>{identityEl.textContent='正在验证…';try{const r=await fetch('/api/identity',{headers:{Authorization:auth()}});const d=await r.json();identityEl.textContent=JSON.stringify(d,null,2);identityEl.className=r.ok?'ok':'bad'}catch(e){identityEl.textContent=e.message;identityEl.className='bad'}};
+document.getElementById('search').onclick=async()=>{resultEl.textContent='正在搜索…';try{const r=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:auth(),'Accept':'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'search_songs',arguments:{keyword:document.getElementById('keyword').value,limit:10}}})});const d=await r.json();resultEl.textContent=JSON.stringify(d,null,2);resultEl.className=r.ok?'':'bad'}catch(e){resultEl.textContent=e.message;resultEl.className='bad'}};
+</script></html>`;
+      return new Response(html, { headers: { ...CORS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
 
     if (url.pathname === "/" || url.pathname === "/health") {
