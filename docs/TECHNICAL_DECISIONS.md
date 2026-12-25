@@ -10,31 +10,37 @@
 
 本阶段不接入 QQ 账号，不保存 Cookie 或 Token，不实现评论、资料修改或播放控制。
 
-## API 候选
+## API 候选与接口文档核验
 
-当前优先调研 @yakult-green-tea/qq-music-api：
+当前优先调研 [yakult-green-tea/qq-music-api](https://github.com/yakult-green-tea/qq-music-api)，文档适用版本标注为 3.3.9。
 
-- npm 项目说明列出的版本：3.3.9；
-- 项目说明列出的许可证：MIT；
-- 项目说明称其兼容 Node.js、Docker、Vercel 和 Cloudflare Workers；
-- 项目说明称其基于 Rain120/qq-music-api 改进；
-- 项目说明同时披露 Serverless 下搜索或播放可能受限，不能假定云端部署后所有接口都正常。
+已从其公开接口文档核对到：
+- 歌曲搜索：GET /search?keyword=歌曲名&type=song&page=1&limit=10
+- 歌词查询：GET /getLyric?songmid=歌曲MID&trans=1
+- 搜索接口标注为可选登录；歌词接口列在不需要登录的曲库接口中。
+- 搜索关键词最多 60 个字符；分页从 1 开始，limit 默认 10、最多 20。
+- 搜索可能出现 HTTP 200 但空列表；上游拒绝可能返回 502。文档特别提醒 Serverless 网络出口可能影响搜索结果。
+- 歌词支持普通 LRC、格式化歌词和可选翻译；并非所有歌曲都有翻译。
 
-上游来源和许可证信息见 CREDITS.md。目前仅将其作为候选调研对象，尚未将它加入 Yuu-Nova 依赖。
+参考：[上游使用文档](https://github.com/yakult-green-tea/qq-music-api/blob/main/docs/README.md)。
 
-## MCP 远程接入方向
+## 许可证与来源注意
 
-Cloudflare 官方文档提供基于 Streamable HTTP 的远程 MCP Server 实现指南。该方向与手机浏览器管理、云端运行的目标相符，但仍需验证部署成本、账户要求、客户端兼容性和安全配置。
+该仓库在 GitHub 上显示 MIT License，README 同时写明“当前代码仅供学习，不可做商业用途”。在厘清该限制与许可证文本的适用关系前，Yuu-Nova 不复制其源码、不将其作为依赖，也不宣称获得任何额外授权。其 README 说明项目基于 Rain120/qq-music-api 改进，后续如有采用，必须核对并保留所有上游及贡献者归属。
 
-## 选择前必须完成的验证
+## 运行与部署限制
 
-- 在不提供 QQ 账号凭证的情况下，验证歌曲搜索是否可用；
-- 验证歌词是否能稳定返回；
-- 记录 API 请求参数、响应结构、错误码与限流行为；
-- 检查 Cloudflare Workers 运行时兼容性；
-- 确认 MCP 客户端支持 Streamable HTTP；
-- 确认 CORS、访问认证、日志脱敏和请求频率限制策略。
+项目文档提供 Cloudflare Workers 的 Serverless 接入方式，但由宿主负责入口适配、环境变量、CORS、OPTIONS 预检与访问控制。文档也记录 Serverless 下搜索可能返回空结果，因此“能部署”不等于“搜索稳定”。
+
+本项目后续将评估 Cloudflare Workers 作为远程 API / MCP 的运行环境，但先验证基础接口，不先接入账号登录。远程 MCP 可考虑 Streamable HTTP；Cloudflare 官方文档提供相应的远程 MCP Worker 指南。
 
 ## 当前结论
 
-暂不复制第三方源码，也暂不将候选 API 作为运行时依赖。先做接口可用性验证，再决定采用依赖、适配接口或自行实现 MCP 包装层。
+接口路径与参数已从公开文档核对，但尚未进行真实运行测试。候选 API 不是公共免费测试服务器；要实际调用，需要由我们自己部署服务或使用经核实、获准使用的测试实例。
+
+下一步：
+- 选择部署位置并创建最小匿名测试服务；
+- 先验证歌曲搜索；
+- 再验证歌词查询；
+- 记录实际响应、错误处理和可用性；
+- 在验证通过前，不将功能标记为已实现。
