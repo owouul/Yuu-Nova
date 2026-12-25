@@ -8,7 +8,7 @@ const CORS = {
 
 const SERVER_INFO = {
   name: "Yuu-Nova",
-  version: "0.2.0"
+  version: "0.3.0"
 };
 
 const TOOLS = [
@@ -59,6 +59,34 @@ function rpcError(id, code, message, data) {
   const error = { code, message };
   if (data !== undefined) error.data = data;
   return { jsonrpc: "2.0", id, error };
+}
+
+function resolveAiIdentity(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return { ok: false, status: 401, error: "Missing bearer token" };
+
+  if (!env || !env.AI_IDENTITY_TOKENS) {
+    return { ok: false, status: 503, error: "AI identity authentication is not configured" };
+  }
+
+  let tokenMap;
+  try {
+    tokenMap = JSON.parse(env.AI_IDENTITY_TOKENS);
+  } catch {
+    return { ok: false, status: 500, error: "AI identity configuration is invalid" };
+  }
+
+  if (!tokenMap || typeof tokenMap !== "object" || Array.isArray(tokenMap)) {
+    return { ok: false, status: 500, error: "AI identity configuration is invalid" };
+  }
+
+  const identityId = tokenMap[match[1]];
+  if (typeof identityId !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(identityId)) {
+    return { ok: false, status: 401, error: "Invalid bearer token" };
+  }
+
+  return { ok: true, identityId };
 }
 
 async function qqSearch(keyword, page = 1, limit = 10) {
@@ -190,7 +218,7 @@ async function handleRpc(message) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -204,6 +232,16 @@ export default {
         version: SERVER_INFO.version,
         features: ["qq_music_search", "qq_music_lyrics", "mcp_streamable_http"],
         mcpEndpoint: url.origin + "/mcp"
+      });
+    }
+
+    if (url.pathname === "/api/identity" && request.method === "GET") {
+      const identity = resolveAiIdentity(request, env);
+      if (!identity.ok) return json({ error: identity.error }, identity.status);
+      return json({
+        name: SERVER_INFO.name,
+        authenticated: true,
+        aiIdentityId: identity.identityId
       });
     }
 
