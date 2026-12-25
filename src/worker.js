@@ -266,6 +266,9 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
+      const identity = resolveAiIdentity(request, env);
+      if (!identity.ok) return json({ error: identity.error }, identity.status);
+
       if (request.method !== "POST") {
         return json({ error: "MCP endpoint accepts POST requests. Use Streamable HTTP." }, 405, { "Allow": "POST, OPTIONS" });
       }
